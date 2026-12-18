@@ -113,9 +113,9 @@ function pool(){const us=[...S.sel];let a=all().filter(i=>i.u.some(u=>us.include
 const cleanEx=s=>(s||'').replace(/\s*\[[^\]]*\]/g,'').trim();
 function speakText(t){return (t||'').replace(/\[[^\]]*\]/g,'').replace(/\([^)]*\)/g,'').replace(/’ s/g,'’s').replace(/\s+/g,' ').trim()}
 let LAST=[];
-function speak(t,more){const list=[].concat(t,more||[]).filter(Boolean);LAST=list;if(!window.speechSynthesis)return;speechSynthesis.cancel();
- const v=speechSynthesis.getVoices().find(v=>v.voiceURI===D.set.voice);
- list.forEach(x=>{const u=new SpeechSynthesisUtterance(speakText(x));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=D.set.rate;speechSynthesis.speak(u)})}
+function speak(t,more){const list=[].concat(t,more||[]).filter(Boolean);LAST=list;if(!window.speechSynthesis)return;speechSynthesis.cancel();try{speechSynthesis.resume()}catch(e){}
+ const v=speechSynthesis.getVoices().find(v=>v.voiceURI===D.set.voice);window._us=[];
+ setTimeout(()=>list.forEach(x=>{const u=new SpeechSynthesisUtterance(speakText(x));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=D.set.rate;window._us.push(u);speechSynthesis.speak(u)}),80)}
 const replay=()=>speak(LAST);
 async function jget(url,ms=5000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
 async function tr(q){q=cleanEx(q);if(!q)return '';
@@ -188,7 +188,7 @@ function showCard(){if(!S.q.length)return finish('Thẻ');const it=S.q[0];prefet
  if(!S.flip){m.innerHTML=`<div class="stage">${head()}<div class="card front" onclick="flip()"><div class="big">${esc(base(it.w))}</div><div style="margin-top:16px"><button class="snd" onclick="event.stopPropagation();speak(base(ITEMS_BY('${it.id}').w))">🔊</button></div></div>${btns}</div>`;
   if(D.set.auto)speak(base(it.w))}
  else{m.innerHTML=`<div class="stage">${head()}<div class="card back" onclick="flip()"><div id="bk">${waitBox()}</div></div>${btns}</div>`;
-  get(it).then(async info=>{if(S.q[0]===it&&S.flip&&S.view==='card'){$('#bk').innerHTML=await infoHTML(it,info)+`<div class="ctr" style="margin-top:12px"><button class="btn" onclick="event.stopPropagation();editWord('${it.id}')">✎ Sửa / tra cứu</button> <button class="btn" onclick="event.stopPropagation();reloadInfo('${it.id}')">↻ Tải lại nghĩa</button></div>`}})}}
+  get(it).then(async info=>{if(S.q[0]===it&&S.flip&&S.view==='card'){if(D.set.autoEx!==false&&info.ex)speak(info.ex);$('#bk').innerHTML=await infoHTML(it,info)+`<div class="ctr" style="margin-top:12px"><button class="btn" onclick="event.stopPropagation();editWord('${it.id}')">✎ Sửa / tra cứu</button> <button class="btn" onclick="event.stopPropagation();reloadInfo('${it.id}')">↻ Tải lại nghĩa</button></div>`}})}}
 function reloadInfo(id){delete C[id];saveC();showCard()}
 function flip(){S.flip=!S.flip;showCard()}
 function cardMark(v){const it=S.q[0];if(!it)return;mark(it.id,v);S.q.shift();if(v){S.ok++}else{S.ko++;S.q.splice(Math.min(S.q.length,4+(Math.random()*3|0)),0,it)}S.flip=false;showCard()}
@@ -261,6 +261,7 @@ function renderSettings(){const vs=(window.speechSynthesis?speechSynthesis.getVo
  <div class="f"><label>Tốc độ: <span id="rv">${D.set.rate}</span></label><input type="range" min="0.5" max="1.3" step="0.05" value="${D.set.rate}" oninput="D.set.rate=+this.value;$('#rv').textContent=this.value;save()"></div>
  <div class="row"><button class="btn" onclick="speak('Good morning. How are you today?')">🔊 Nghe thử</button>
  <label><input type="checkbox" ${D.set.auto?'checked':''} onchange="D.set.auto=this.checked;save()"> Tự đọc từ ở mặt trước thẻ</label>
+ <label><input type="checkbox" ${D.set.autoEx!==false?'checked':''} onchange="D.set.autoEx=this.checked;save()"> Tự đọc ví dụ khi lật thẻ</label>
  <label><input type="checkbox" ${D.set.shuffle?'checked':''} onchange="D.set.shuffle=this.checked;save()"> Xáo trộn thứ tự</label></div></div>
  <div class="set"><h3>${EDIT?'✎ Sửa từ: '+esc(e.w||''):'➕ Thêm từ / cụm từ thủ công'}</h3>
  <div class="f"><label>Từ / cụm từ / idiom</label><input type="text" id="aw" value="${esc(e.w||'')}" ${EDIT&&EDIT[0]==='b'?'disabled':''}></div>
